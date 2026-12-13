@@ -24,20 +24,58 @@ header h1{margin:4px 0 0;font-size:30px;color:var(--main)}
 h2{margin:0 0 14px;font-size:23px}
 .detail{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .detail h3{margin:0 0 4px;font-size:20px}.detail p{white-space:pre-wrap;margin:14px 0}
-.btn{display:inline-block;background:var(--main);color:var(--on);text-decoration:none;padding:12px 18px;border-radius:10px}
+.btn{display:inline-block;background:var(--main);color:var(--on);text-decoration:none;padding:12px 18px;border-radius:10px;border:0;font:inherit;cursor:pointer}
 .empty{text-align:center;color:var(--sub);padding:40px 0}
 .link{background:none;border:0;color:var(--main);font:inherit;text-decoration:underline;display:block;margin:20px auto 0;cursor:pointer;padding:10px}
 .tabs{display:flex;gap:8px;margin-bottom:14px}.tab{flex:1;padding:14px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);font:inherit;color:inherit;cursor:pointer}
 .tab.on{background:var(--main);color:var(--on);border-color:var(--main)}
 .steps{padding-left:24px;margin:8px 0}.steps li{margin-bottom:12px}
 .note{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;color:var(--sub);margin-top:14px}
-.btn{border:0;font:inherit;cursor:pointer}
+.badge{font-style:normal;background:#d4402f;color:#fff;border-radius:10px;font-size:12px;padding:1px 8px;margin-left:8px;vertical-align:middle}
+.banner{display:block;width:100%;background:var(--main);color:var(--on);border:0;border-radius:14px;padding:14px;font:inherit;margin-bottom:14px;cursor:pointer}
+.prog{height:14px;background:var(--line);border-radius:8px;overflow:hidden}.prog div{height:100%;background:var(--main)}
+.pt{margin:8px 0 0}
+.next{margin-top:14px;padding:14px;border:2px solid var(--main);border-radius:12px}.next b{display:block;font-size:21px;margin:4px 0 12px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px;overflow:hidden}
+.grp summary{padding:16px;cursor:pointer;font-weight:600}
+.day{display:flex;gap:14px;align-items:center;padding:14px 16px;border-top:1px solid var(--line);cursor:pointer}
+.day input{width:26px;height:26px;flex:none;accent-color:var(--main)}.day.on{color:var(--sub)}
+.box{width:100%;min-height:90px;font:inherit;font-size:14px;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.sm{background:none;border:1px solid var(--main);color:var(--main);border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer;margin:0 8px 8px 0}
+.sm.red{border-color:#d4402f;color:#d4402f}
 </style></head><body><div class="wrap" id="app"></div>
 <script src="data.js"></script>
 <script>
-var S={jubo:{n:"주보",i:"📖",s:"이번 주 주보",p:JUBO},sedo:{n:"성서일과",i:"✝️",s:"주일 말씀 본문",p:SEDO},edu:{n:"성서교육",i:"🌱",s:"새신자 교육 및 공부 자료",p:EDU}};
+var S={jubo:{n:"주보",i:"📖",s:"이번 주 주보",p:JUBO},sedo:{n:"성서일과",i:"✝️",s:"주일 말씀 본문",p:SEDO},edu:{n:"성서교육",i:"🌱",s:"새신자 교육 및 공부 자료",p:EDU},bible:{n:"성경읽기",i:"📜",s:"1년 1독 성경읽기표",p:[]}};
 var app=document.getElementById("app");
 function e(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* ===== 새 글 알림 ===== */
+function K(k,x){return k+"|"+x.d+"|"+x.t}
+function allKeys(){var a=[];for(var k in S)S[k].p.forEach(function(x){a.push(K(k,x))});return a}
+var seen=null;
+try{seen=JSON.parse(localStorage.getItem("seen")||"null")}catch(err){}
+function saveSeen(){try{localStorage.setItem("seen",JSON.stringify(seen))}catch(err){}}
+if(!seen){seen=allKeys();saveSeen()}   // 처음 설치한 사람에게는 기존 글을 '새 글'로 표시하지 않음
+function isNew(k,x){return seen.indexOf(K(k,x))<0}
+function newCount(k){return S[k].p.filter(function(x){return isNew(k,x)}).length}
+function badge(){
+  var n=0;for(var k in S)n+=newCount(k);
+  try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n);else navigator.clearAppBadge()}}catch(err){}
+  return n}
+function markSeen(k,x){if(isNew(k,x)){seen.push(K(k,x));saveSeen();badge()}}
+function refresh(){
+  var t=document.createElement("script");t.src="data.js?v="+Date.now();
+  t.onload=function(){S.jubo.p=JUBO;S.sedo.p=SEDO;S.edu.p=EDU;badge();if(location.hash.indexOf("-")<0&&location.hash!=="#install"&&location.hash!=="#bible")render()};
+  document.head.appendChild(t)}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)refresh()});
+setInterval(function(){if(!document.hidden)refresh()},300000);
+function banner(){
+  var n=badge();if(!n)return"";var f="";
+  for(var k in S)if(!f&&newCount(k))f=k;
+  return '<button class="banner" onclick="location.hash=\''+f+'\'">🔔 새 글 '+n+'개가 올라왔어요. 눌러서 보기</button>'}
+
+/* ===== 설치 안내 ===== */
 var isApp=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 var dp=null,tab=/iPhone|iPad|iPod/.test(navigator.userAgent)?"i":"a";
 addEventListener("beforeinstallprompt",function(ev){ev.preventDefault();dp=ev;if(location.hash==="#install")render()});
@@ -45,26 +83,97 @@ function setTab(t){tab=t;render()}
 function doInstall(){if(dp){dp.prompt();dp=null}}
 function steps(a){return '<ol class="steps">'+a.map(function(x){return '<li>'+x+'</li>'}).join("")+'</ol>'}
 function installPage(){
-var o='<div class="top"><button class="back" onclick="location.hash=\'\'">← 처음</button></div><h2>📲 앱처럼 설치하기</h2>';
-o+='<p>한 번만 설치하면 휴대폰 첫 화면에 소망교회 아이콘이 생겨서, 누르면 바로 열립니다. 설치는 무료입니다.</p>';
-o+='<div class="tabs"><button class="tab'+(tab==="a"?" on":"")+'" onclick="setTab(\'a\')">안드로이드 (갤럭시 등)</button><button class="tab'+(tab==="i"?" on":"")+'" onclick="setTab(\'i\')">아이폰</button></div><div class="detail">';
-if(tab==="a"){
-if(dp)o+='<p><button class="btn" onclick="doInstall()">지금 설치하기</button></p><p>위 버튼이 안 되면 아래 순서대로 해 주세요.</p>';
-o+=steps(["<b>크롬</b> 앱으로 이 주소를 엽니다.","오른쪽 위의 <b>⋮</b> (점 세 개)를 누릅니다.","<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.","나오는 창에서 <b>추가</b> (또는 설치)를 누르면 끝입니다."]);
-o+='<div class="note">카카오톡 안에서 링크를 열었다면 화면 오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 눌러 크롬으로 먼저 여세요.</div>';
-}else{
-o+=steps(["반드시 <b>사파리(Safari)</b> 앱으로 이 주소를 엽니다.","화면 아래의 <b>공유 버튼</b> (네모에서 화살표가 위로 나온 모양)을 누릅니다.","메뉴를 위로 밀어 <b>홈 화면에 추가</b>를 누릅니다.","오른쪽 위의 <b>추가</b>를 누르면 끝입니다."]);
-o+='<div class="note">카카오톡 안에서 링크를 열었다면 오른쪽 아래의 나침반 모양(또는 ⋯ 메뉴)에서 "Safari로 열기"를 눌러 먼저 사파리로 여세요. 크롬 등 다른 브라우저에서는 안 될 수 있습니다.</div>';
-}
-return o+'</div><div class="note">설치한 뒤에는 첫 화면의 소망교회 아이콘을 누르시면 됩니다. 새 주보가 올라오면 자동으로 최신 내용이 보입니다.</div>';}
-function render(){var q=(location.hash||"").slice(1).split("-"),c=S[q[0]],o="";
-if(q[0]==='install'){o=installPage()}else if(!c){o='<header><small>기독교대한감리회</small><h1>소망교회</h1></header>';for(var k in S)o+='<button class="tile" onclick="location.hash=\''+k+'\'"><div class="ic">'+S[k].i+'</div><div><b>'+S[k].n+'</b><span>'+S[k].s+'</span></div></button>';if(!isApp)o+='<button class="link" onclick="location.hash=\'install\'">📲 앱처럼 설치하는 방법</button>';}
-else if(q[1]===undefined){o='<div class="top"><button class="back" onclick="location.hash=\'\'">← 처음</button></div><h2>'+c.i+' '+c.n+'</h2>';
-if(!c.p.length)o+='<div class="empty">아직 올라온 글이 없습니다.</div>';
-c.p.forEach(function(x,i){o+='<button class="post" onclick="location.hash=\''+q[0]+'-'+i+'\'"><b>'+e(x.t)+'</b><span>'+e(x.d)+'</span></button>'});}
-else{var x=c.p[+q[1]];if(!x){location.hash=q[0];return}
-o='<div class="top"><button class="back" onclick="location.hash=\''+q[0]+'\'">← '+c.n+'</button></div><div class="detail"><h3>'+e(x.t)+'</h3><span class="date">'+e(x.d)+'</span><p>'+e(x.body)+'</p>'+(x.link?'<a class="btn" href="'+e(x.link)+'" target="_blank">원본 PDF 열기</a>':'')+'</div>';}
-app.innerHTML=o;scrollTo(0,0)}
-addEventListener("hashchange",render);render();
+  var o='<div class="top"><button class="back" onclick="location.hash=\'\'">← 처음</button></div><h2>📲 앱처럼 설치하기</h2>';
+  o+='<p>한 번만 설치하면 휴대폰 첫 화면에 소망교회 아이콘이 생겨서, 누르면 바로 열립니다. 설치는 무료입니다.</p>';
+  o+='<div class="tabs"><button class="tab'+(tab==="a"?" on":"")+'" onclick="setTab(\'a\')">안드로이드 (갤럭시 등)</button><button class="tab'+(tab==="i"?" on":"")+'" onclick="setTab(\'i\')">아이폰</button></div><div class="detail">';
+  if(tab==="a"){
+    if(dp)o+='<p><button class="btn" onclick="doInstall()">지금 설치하기</button></p><p>위 버튼이 안 되면 아래 순서대로 해 주세요.</p>';
+    o+=steps(["<b>크롬</b> 앱으로 이 주소를 엽니다.","오른쪽 위의 <b>⋮</b> (점 세 개)를 누릅니다.","<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.","나오는 창에서 <b>추가</b> (또는 설치)를 누르면 끝입니다."]);
+    o+='<div class="note">카카오톡 안에서 링크를 열었다면 화면 오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 눌러 크롬으로 먼저 여세요.</div>';
+  }else{
+    o+=steps(["반드시 <b>사파리(Safari)</b> 앱으로 이 주소를 엽니다.","화면 아래의 <b>공유 버튼</b> (네모에서 화살표가 위로 나온 모양)을 누릅니다.","메뉴를 위로 밀어 <b>홈 화면에 추가</b>를 누릅니다.","오른쪽 위의 <b>추가</b>를 누르면 끝입니다."]);
+    o+='<div class="note">카카오톡 안에서 링크를 열었다면 오른쪽 아래의 나침반 모양(또는 ⋯ 메뉴)에서 "Safari로 열기"를 눌러 먼저 사파리로 여세요. 크롬 등 다른 브라우저에서는 안 될 수 있습니다.</div>';
+  }
+  return o+'</div><div class="note">설치한 뒤에는 첫 화면의 소망교회 아이콘을 누르시면 됩니다. 새 주보가 올라오면 앱을 열 때 자동으로 최신 내용이 보입니다.</div>'}
+
+/* ===== 성경읽기 (1년 1독) : 기록은 이 휴대폰에만 저장됩니다 ===== */
+var BOOKS=[["창세기",50],["출애굽기",40],["레위기",27],["민수기",36],["신명기",34],["여호수아",24],["사사기",21],["룻기",4],["사무엘상",31],["사무엘하",24],["열왕기상",22],["열왕기하",25],["역대상",29],["역대하",36],["에스라",10],["느헤미야",13],["에스더",10],["욥기",42],["시편",150],["잠언",31],["전도서",12],["아가",8],["이사야",66],["예레미야",52],["예레미야애가",5],["에스겔",48],["다니엘",12],["호세아",14],["요엘",3],["아모스",9],["오바댜",1],["요나",4],["미가",7],["나훔",3],["하박국",3],["스바냐",3],["학개",2],["스가랴",14],["말라기",4],["마태복음",28],["마가복음",16],["누가복음",24],["요한복음",21],["사도행전",28],["로마서",16],["고린도전서",16],["고린도후서",13],["갈라디아서",6],["에베소서",6],["빌립보서",4],["골로새서",4],["데살로니가전서",5],["데살로니가후서",3],["디모데전서",6],["디모데후서",4],["디도서",3],["빌레몬서",1],["히브리서",13],["야고보서",5],["베드로전서",5],["베드로후서",3],["요한일서",5],["요한이서",1],["요한삼서",1],["유다서",1],["요한계시록",22]];
+function bUnit(i){return BOOKS[i][0]==="시편"?"편":"장"}
+function bFmt(a,z){
+  var n=BOOKS[a[0]][0];
+  if(a[0]===z[0])return a[1]===z[1]?n+" "+a[1]+bUnit(a[0]):n+" "+a[1]+"~"+z[1]+bUnit(a[0]);
+  return n+" "+a[1]+bUnit(a[0])+" ~ "+BOOKS[z[0]][0]+" "+z[1]+bUnit(z[0])}
+var PLAN=(function(){
+  var list=[],out=[];
+  BOOKS.forEach(function(b,i){for(var c=1;c<=b[1];c++)list.push([i,c])});
+  var N=list.length;
+  for(var d=1;d<=365;d++){out.push(bFmt(list[Math.floor((d-1)*N/365)],list[Math.floor(d*N/365)-1]))}
+  return out})();
+var keep=0,openG={},bInit=0,bMem=null;
+function bLoad(){
+  var s=null;try{s=localStorage.getItem("bible")}catch(err){}
+  if(s===null)s=bMem;
+  if(!s||s.length!==365)s=new Array(366).join("0");
+  return s}
+function bSave(s){bMem=s;try{localStorage.setItem("bible",s)}catch(err){}}
+function bTog(n){var s=bLoad();s=s.slice(0,n-1)+(s.charAt(n-1)==="1"?"0":"1")+s.slice(n);bSave(s);keep=1;render()}
+function bCode(s){var h="SM1-";for(var i=0;i<368;i+=4){var v=0;for(var j=0;j<4;j++)v=v*2+(s.charAt(i+j)==="1"?1:0);h+=v.toString(16)}return h}
+function bParse(c){
+  c=(c||"").replace(/\s/g,"").toLowerCase();
+  if(!/^sm1-[0-9a-f]{92}$/.test(c))return null;
+  var s="";for(var i=4;i<c.length;i++){var v=parseInt(c.charAt(i),16);s+=((v>>3)&1)+""+((v>>2)&1)+((v>>1)&1)+(v&1)}
+  return s.slice(0,365)}
+function bCopy(){
+  var t=bCode(bLoad());
+  function manual(){var el=document.getElementById("ocode");el.focus();el.select()}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){alert("복사되었습니다. 메모장이나 카카오톡 '나와의 채팅'에 붙여 넣어 보관하세요.")},manual)
+  }else manual()}
+function bRestore(){
+  var r=bParse(document.getElementById("rcode").value);
+  if(!r){alert("백업 코드가 올바르지 않습니다. 복사해 둔 코드 전체를 붙여 넣어 주세요.");return}
+  if(confirm("지금 기록이 백업 코드의 기록으로 바뀝니다. 계속할까요?")){bSave(r);keep=0;render()}}
+function bReset(){if(confirm("읽은 기록이 모두 지워집니다. 처음부터 다시 시작할까요?")){bSave(new Array(366).join("0"));keep=0;render()}}
+function gT(el,i){if(el.open)openG[i]=1;else delete openG[i]}
+function biblePage(){
+  var s=bLoad(),done=(s.match(/1/g)||[]).length,nx=s.indexOf("0")+1,pct=Math.round(done/365*100);
+  if(!bInit){openG[Math.floor(((nx||1)-1)/30)]=1;bInit=1}
+  var o='<div class="top"><button class="back" onclick="location.hash=\'\'">← 처음</button></div><h2>📜 성경읽기 (1년 1독)</h2>';
+  o+='<div class="detail"><div class="prog"><div style="width:'+pct+'%"></div></div><p class="pt"><b>'+done+'</b> / 365일 읽음 ('+pct+'%)</p>';
+  if(nx)o+='<div class="next"><span class="date">다음 읽을 곳 · '+nx+'일차</span><b>'+e(PLAN[nx-1])+'</b><button class="btn" onclick="bTog('+nx+')">✔ 읽었어요</button></div>';
+  else o+='<p>🎉 1년 1독을 완독하셨습니다. 축하드립니다!</p>';
+  o+='<div class="note">하루 3~4장씩 창세기부터 요한계시록까지 순서대로 읽는 표입니다. 날짜와 상관없이 언제 시작하셔도 되고, 하루 이틀 밀려도 괜찮습니다. 읽은 날에 체크만 하세요.</div></div>';
+  for(var g=0;g<13;g++){
+    var a=g*30+1,b=Math.min(365,(g+1)*30),cnt=0,rows="";
+    for(var n=a;n<=b;n++){var on=s.charAt(n-1)==="1";if(on)cnt++;
+      rows+='<label class="day'+(on?' on':'')+'"><input type="checkbox"'+(on?' checked':'')+' onchange="bTog('+n+')"><span><b>'+n+'일차</b> '+e(PLAN[n-1])+'</span></label>'}
+    o+='<details class="grp"'+(openG[g]?' open':'')+' ontoggle="gT(this,'+g+')"><summary>'+a+'~'+b+'일차 · '+cnt+'/'+(b-a+1)+' 읽음</summary>'+rows+'</details>'}
+  o+='<details class="grp"><summary>💾 기록 백업 · 복원</summary><div style="padding:0 16px 16px"><p style="font-size:15px;color:var(--sub)">이 기록은 이 휴대폰에만 저장됩니다. 휴대폰을 바꾸거나 앱을 지우기 전에 아래 코드를 복사해서 보관하세요. 새 휴대폰에서 붙여 넣으면 기록이 돌아옵니다.</p>'
+   +'<textarea id="ocode" class="box" readonly>'+bCode(s)+'</textarea><button class="sm" onclick="bCopy()">코드 복사</button>'
+   +'<p style="margin-top:14px">복원하려면 코드를 아래에 붙여 넣으세요.</p><textarea id="rcode" class="box" placeholder="SM1-..."></textarea><button class="sm" onclick="bRestore()">기록 복원</button>'
+   +'<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><button class="sm red" onclick="bReset()">처음부터 다시 시작</button></div></details>';
+  return o}
+
+/* ===== 화면 그리기 ===== */
+function render(){
+  var q=(location.hash||"").slice(1).split("-"),c=S[q[0]],o="";
+  if(q[0]==="install"){o=installPage()}
+  else if(q[0]==="bible"){o=biblePage()}
+  else if(!c){
+    o='<header><small>기독교대한감리회</small><h1>소망교회</h1></header>'+banner();
+    for(var k in S)o+='<button class="tile" onclick="location.hash=\''+k+'\'"><div class="ic">'+S[k].i+'</div><div><b>'+S[k].n+(newCount(k)?'<i class="badge">새 글 '+newCount(k)+'</i>':'')+'</b><span>'+S[k].s+'</span></div></button>';
+    if(!isApp)o+='<button class="link" onclick="location.hash=\'install\'">📲 앱처럼 설치하는 방법</button>';
+  }else if(q[1]===undefined){
+    o='<div class="top"><button class="back" onclick="location.hash=\'\'">← 처음</button></div><h2>'+c.i+' '+c.n+'</h2>';
+    if(!c.p.length)o+='<div class="empty">아직 올라온 글이 없습니다.</div>';
+    c.p.forEach(function(x,i){o+='<button class="post" onclick="location.hash=\''+q[0]+'-'+i+'\'"><b>'+e(x.t)+(isNew(q[0],x)?'<i class="badge">NEW</i>':'')+'</b><span>'+e(x.d)+'</span></button>'});
+  }else{
+    var x=c.p[+q[1]];if(!x){location.hash=q[0];return}
+    markSeen(q[0],x);
+    o='<div class="top"><button class="back" onclick="location.hash=\''+q[0]+'\'">← '+c.n+'</button></div><div class="detail"><h3>'+e(x.t)+'</h3><span class="date">'+e(x.d)+'</span><p>'+e(x.body)+'</p>'+(x.link?'<a class="btn" href="'+e(x.link)+'" target="_blank">원본 PDF 열기</a>':'')+'</div>';
+  }
+  var ys=window.pageYOffset;app.innerHTML=o;
+  if(keep){scrollTo(0,ys);keep=0}else scrollTo(0,0)}
+addEventListener("hashchange",render);render();badge();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
